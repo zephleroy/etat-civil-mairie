@@ -3,227 +3,185 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>État Civil - Mairie de Guéyo</title>
+    <title>État Civil - Registres</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; }
-        .container { max-width: 400px; margin: 0 auto; padding: 20px; }
-        .card { background: white; border-radius: 20px; padding: 30px; margin: 20px 0; box-shadow: 0 10px 40px rgba(0,0,0,0.2); }
-        h1 { color: #333; text-align: center; margin-bottom: 10px; font-size: 24px; }
-        .subtitle { color: #666; text-align: center; margin-bottom: 30px; }
-        .btn { display: block; width: 100%; padding: 15px; background: #667eea; color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: 600; margin: 10px 0; cursor: pointer; }
-        .btn-secondary { background: #f0f0f0; color: #333; }
-        .form-group { margin: 15px 0; }
-        label { display: block; margin-bottom: 5px; color: #555; font-weight: 500; }
-        input, select { width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 16px; }
-        input:focus, select:focus { outline: none; border-color: #667eea; }
+        body { font-family: -apple-system, sans-serif; background: #f5f5f5; min-height: 100vh; }
+        .container { max-width: 500px; margin: 0 auto; padding: 15px; }
+        .card { background: white; border-radius: 12px; padding: 20px; margin: 10px 0; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        h1 { font-size: 20px; margin-bottom: 15px; color: #333; }
+        .btn { width: 100%; padding: 12px; background: #2563eb; color: white; border: none; border-radius: 8px; font-size: 16px; margin: 8px 0; cursor: pointer; }
+        .btn-secondary { background: #6b7280; }
+        .btn-success { background: #059669; }
+        .form-group { margin: 12px 0; }
+        label { display: block; margin-bottom: 4px; color: #555; font-size: 14px; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 16px; }
         .hidden { display: none; }
-        .acte-number { background: #f8f9fa; padding: 15px; border-radius: 8px; text-align: center; font-family: monospace; font-size: 18px; color: #667eea; font-weight: bold; margin: 20px 0; }
-        .success { background: #d4edda; color: #155724; padding: 15px; border-radius: 8px; margin: 15px 0; text-align: center; }
+        .acte-item { border-left: 4px solid #2563eb; padding: 12px; margin: 8px 0; background: #f8fafc; border-radius: 0 8px 8px 0; }
+        .acte-num { font-weight: bold; color: #2563eb; font-family: monospace; }
+        .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; }
+        .badge-brouillon { background: #fef3c7; color: #92400e; }
+        .badge-valide { background: #d1fae5; color: #065f46; }
+        .user-bar { background: #1f2937; color: white; padding: 12px; border-radius: 8px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; }
+        .role-badge { background: #2563eb; padding: 4px 12px; border-radius: 20px; font-size: 12px; text-transform: uppercase; }
     </style>
 </head>
 <body>
     <div class="container">
-        <!-- Écran de connexion -->
-        <div id="login-screen" class="card">
+        <!-- Login -->
+        <div id="login" class="card">
             <h1>🏛️ État Civil</h1>
-            <p class="subtitle">Mairie de Guéyo</p>
-            
             <div class="form-group">
-                <label>Email professionnel</label>
-                <input type="email" id="email" placeholder="prenom.nom@mairie.fr">
+                <label>Email</label>
+                <input type="email" id="email" placeholder="officier@mairie.fr">
             </div>
-            
             <div class="form-group">
                 <label>Mot de passe</label>
                 <input type="password" id="password" placeholder="••••••••">
             </div>
-            
-            <button class="btn" onclick="login()">Se connecter</button>
-            <p style="text-align: center; margin-top: 15px; color: #666; font-size: 14px;">
-                Compte démo : test@mairie.fr / Test2024!
+            <button class="btn" onclick="login()">Connexion</button>
+            <p style="font-size: 12px; color: #666; margin-top: 10px;">
+                Test: officier@mairie.fr / Officier2024!
             </p>
         </div>
 
-        <!-- Tableau de bord -->
+        <!-- Dashboard -->
         <div id="dashboard" class="hidden">
-            <div class="card">
-                <h1>📊 Tableau de bord</h1>
-                <p class="subtitle">Bienvenue, <span id="user-name">Utilisateur</span></p>
-                
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 20px 0;">
-                    <div style="background: #e3f2fd; padding: 20px; border-radius: 12px; text-align: center;">
-                        <div style="font-size: 32px; font-weight: bold; color: #1976d2;" id="count-naissance">0</div>
-                        <div style="color: #666; font-size: 14px;">Naissances</div>
-                    </div>
-                    <div style="background: #fce4ec; padding: 20px; border-radius: 12px; text-align: center;">
-                        <div style="font-size: 32px; font-weight: bold; color: #c2185b;" id="count-mariage">0</div>
-                        <div style="color: #666; font-size: 14px;">Mariages</div>
-                    </div>
+            <div class="user-bar">
+                <div>
+                    <strong id="user-name">Utilisateur</strong><br>
+                    <small id="user-email"></small>
                 </div>
-                
-                <button class="btn" onclick="showForm('naissance')">+ Nouvelle naissance</button>
-                <button class="btn" onclick="showForm('mariage')">+ Nouveau mariage</button>
-                <button class="btn" onclick="showForm('deces')">+ Nouveau décès</button>
-                <button class="btn btn-secondary" onclick="logout()">Déconnexion</button>
+                <span class="role-badge" id="user-role"></span>
             </div>
-        </div>
 
-        <!-- Formulaire Naissance -->
-        <div id="form-naissance" class="card hidden">
-            <h1>👶 Acte de naissance</h1>
-            
-            <div class="form-group">
-                <label>Nom de l'enfant *</label>
-                <input type="text" id="enfant-nom" placeholder="DUPONT">
+            <div class="card">
+                <h1>📋 Nouvel acte</h1>
+                <div class="form-group">
+                    <label>Type d'acte</label>
+                    <select id="type">
+                        <option value="naissance">Naissance</option>
+                        <option value="mariage">Mariage</option>
+                        <option value="deces">Décès</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Nom *</label>
+                    <input type="text" id="nom" placeholder="DUPONT">
+                </div>
+                <div class="form-group">
+                    <label>Prénoms *</label>
+                    <input type="text" id="prenoms" placeholder="Jean Pierre">
+                </div>
+                <div class="form-group">
+                    <label>Date *</label>
+                    <input type="date" id="date">
+                </div>
+                <div class="form-group">
+                    <label>Lieu *</label>
+                    <input type="text" id="lieu" placeholder="Paris">
+                </div>
+                <button class="btn btn-success" onclick="createActe()">Créer l'acte</button>
             </div>
-            
-            <div class="form-group">
-                <label>Prénoms *</label>
-                <input type="text" id="enfant-prenoms" placeholder="Jean Pierre">
-            </div>
-            
-            <div class="form-group">
-                <label>Date de naissance *</label>
-                <input type="date" id="enfant-date">
-            </div>
-            
-            <div class="form-group">
-                <label>Lieu de naissance *</label>
-                <input type="text" id="enfant-lieu" placeholder="Paris">
-            </div>
-            
-            <div class="form-group">
-                <label>Sexe *</label>
-                <select id="enfant-sexe">
-                    <option value="M">Masculin</option>
-                    <option value="F">Féminin</option>
-                </select>
-            </div>
-            
-            <div class="form-group">
-                <label>Nom du père</label>
-                <input type="text" id="pere-nom" placeholder="DUPONT">
-            </div>
-            
-            <div class="form-group">
-                <label>Prénoms du père</label>
-                <input type="text" id="pere-prenoms" placeholder="Martin">
-            </div>
-            
-            <div class="form-group">
-                <label>Nom de la mère</label>
-                <input type="text" id="mere-nom" placeholder="DURAND">
-            </div>
-            
-            <div class="form-group">
-                <label>Prénoms de la mère</label>
-                <input type="text" id="mere-prenoms" placeholder="Marie">
-            </div>
-            
-            <button class="btn" onclick="saveNaissance()">Enregistrer l'acte</button>
-            <button class="btn btn-secondary" onclick="showDashboard()">Annuler</button>
-        </div>
 
-        <!-- Confirmation -->
-        <div id="confirmation" class="card hidden">
-            <h1>✅ Acte enregistré !</h1>
-            <div class="success">L'acte a été créé avec succès</div>
-            <div class="acte-number" id="acte-number">2024-N-0001</div>
-            <p style="text-align: center; color: #666; margin: 20px 0;">
-                Numéro d'acte officiel généré automatiquement
-            </p>
-            <button class="btn" onclick="showDashboard()">Retour au tableau de bord</button>
-            <button class="btn btn-secondary" onclick="window.print()">Imprimer</button>
+            <div class="card">
+                <h1>📖 Registre</h1>
+                <button class="btn btn-secondary" onclick="loadActes()">Voir les actes</button>
+                <div id="liste"></div>
+            </div>
+
+            <button class="btn btn-secondary" onclick="logout()">Déconnexion</button>
         </div>
     </div>
 
     <script>
-        // Base de données locale (simulation)
-        let db = {
-            naissances: [],
-            mariages: [],
-            deces: []
-        };
+        // ⚠️ REMPLACEZ PAR VOS CLÉS
+        const SUPABASE_URL = 'https://VOTRE-PROJET.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
         
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
         let currentUser = null;
-        
-        function login() {
-            const email = document.getElementById('email').value;
-            const password = document.getElementById('password').value;
-            
-            if (email === 'test@mairie.fr' && password === 'Test2024!') {
-                currentUser = { email, name: 'Test Utilisateur', role: 'maire' };
-                document.getElementById('user-name').textContent = currentUser.name;
-                showDashboard();
-            } else {
-                alert('Email ou mot de passe incorrect');
-            }
-        }
-        
-        function logout() {
-            currentUser = null;
-            document.getElementById('login-screen').classList.remove('hidden');
-            document.getElementById('dashboard').classList.add('hidden');
-        }
-        
-        function showDashboard() {
-            document.getElementById('login-screen').classList.add('hidden');
-            document.getElementById('dashboard').classList.remove('hidden');
-            document.getElementById('form-naissance').classList.add('hidden');
-            document.getElementById('confirmation').classList.add('hidden');
-            updateCounts();
-        }
-        
-        function showForm(type) {
-            document.getElementById('dashboard').classList.add('hidden');
-            document.getElementById('form-naissance').classList.remove('hidden');
-        }
-        
-        function saveNaissance() {
-            const nom = document.getElementById('enfant-nom').value;
-            const prenoms = document.getElementById('enfant-prenoms').value;
-            
-            if (!nom || !prenoms) {
-                alert('Veuillez remplir les champs obligatoires');
-                return;
-            }
-            
-            // Générer numéro d'acte
-            const annee = new Date().getFullYear();
-            const count = db.naissances.length + 1;
-            const numero = `${annee}-N-${count.toString().padStart(4, '0')}`;
-            
-            // Sauvegarder
-            db.naissances.push({
-                numero,
-                nom,
-                prenoms,
-                date: document.getElementById('enfant-date').value,
-                lieu: document.getElementById('enfant-lieu').value,
-                sexe: document.getElementById('enfant-sexe').value,
-                pere: document.getElementById('pere-nom').value + ' ' + document.getElementById('pere-prenoms').value,
-                mere: document.getElementById('mere-nom').value + ' ' + document.getElementById('mere-prenoms').value,
-                created: new Date().toISOString()
+
+        async function login() {
+            const { data, error } = await supabase.auth.signInWithPassword({
+                email: document.getElementById('email').value,
+                password: document.getElementById('password').value
             });
             
-            // Afficher confirmation
-            document.getElementById('acte-number').textContent = numero;
-            document.getElementById('form-naissance').classList.add('hidden');
-            document.getElementById('confirmation').classList.remove('hidden');
+            if (error) { alert('Erreur: ' + error.message); return; }
             
-            // Réinitialiser formulaire
-            document.getElementById('enfant-nom').value = '';
-            document.getElementById('enfant-prenoms').value = '';
+            currentUser = data.user;
+            await loadProfile();
+            showDashboard();
         }
-        
-        function updateCounts() {
-            document.getElementById('count-naissance').textContent = db.naissances.length;
-            document.getElementById('count-mariage').textContent = db.mariages.length;
+
+        async function loadProfile() {
+            const { data } = await supabase.from('profiles').select('*').eq('id', currentUser.id).single();
+            if (data) {
+                document.getElementById('user-name').textContent = data.full_name;
+                document.getElementById('user-email').textContent = data.email;
+                document.getElementById('user-role').textContent = data.role;
+            }
         }
-        
-        // Initialiser date du jour
-        document.getElementById('enfant-date').valueAsDate = new Date();
+
+        function showDashboard() {
+            document.getElementById('login').classList.add('hidden');
+            document.getElementById('dashboard').classList.remove('hidden');
+        }
+
+        async function createActe() {
+            const { data, error } = await supabase.rpc('create_acte', {
+                p_type: document.getElementById('type').value,
+                p_nom: document.getElementById('nom').value,
+                p_prenoms: document.getElementById('prenoms').value,
+                p_date: document.getElementById('date').value,
+                p_lieu: document.getElementById('lieu').value,
+                p_details: {}
+            });
+
+            if (error) { alert('Erreur: ' + error.message); return; }
+            
+            alert('✅ Acte créé: ' + data.numero_acte);
+            document.getElementById('nom').value = '';
+            document.getElementById('prenoms').value = '';
+        }
+
+        async function loadActes() {
+            const { data, error } = await supabase
+                .from('actes')
+                .select('*, registres(numero)')
+                .order('created_at', { ascending: false })
+                .limit(10);
+
+            if (error) { alert('Erreur: ' + error.message); return; }
+
+            const html = data.map(a => `
+                <div class="acte-item">
+                    <div class="acte-num">${a.numero_acte}</div>
+                    <div>${a.nom} ${a.prenoms}</div>
+                    <div style="font-size: 13px; color: #666;">
+                        Registre ${a.registres?.numero} - Feuillet ${a.numero_feuillet}
+                    </div>
+                    <span class="badge badge-${a.statut}">${a.statut}</span>
+                </div>
+            `).join('');
+            
+            document.getElementById('liste').innerHTML = html;
+        }
+
+        async function logout() {
+            await supabase.auth.signOut();
+            location.reload();
+        }
+
+        // Auto-login si session existe
+        supabase.auth.getSession().then(({ data: { session } }) => {
+            if (session) {
+                currentUser = session.user;
+                loadProfile().then(showDashboard);
+            }
+        });
     </script>
 </body>
 </html>
